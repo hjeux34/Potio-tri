@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tri de potions</title>
+<meta name="claude:search" content="Jeu de puzzle où l’on trie des potions colorées entre des fioles, niveau après niveau. On touche une fiole puis une autre pour verser. Jeu de tri de couleurs sur fond d’atelier d’alchimie.">
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#dfeae6;--ink:#17332f;--glass:#4d716b;--btn:#17332f;--on:#f2faf7;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#132a2a;--ink:#e6f4ef;--glass:#8fb8b0;--btn:#e6f4ef;--on:#132a2a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#132a2a;--ink:#e6f4ef;--glass:#8fb8b0;--btn:#e6f4ef;--on:#132a2a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px Nunito,system-ui,sans-serif;text-align:center;padding:16px}
+h1{font:700 40px "Grenze Gotisch",serif;margin:4px 0}
+p{margin:4px 0;min-height:1.5em}
+#board{display:flex;flex-wrap:wrap;justify-content:center;gap:28px 14px;max-width:420px;margin:36px auto}
+.t{width:52px;height:172px;border:3px solid var(--glass);border-top:0;border-radius:0 0 26px 26px;background:none;padding:0 3px 3px;display:flex;flex-direction:column-reverse;overflow:hidden;cursor:pointer;transition:transform .15s}
+.t.sel{transform:translateY(-16px)}
+.l{height:40px;flex:none;display:grid;place-items:center;color:#fff;font-size:18px;text-shadow:0 1px 2px #0008}
+.l:first-child{border-radius:0 0 22px 22px}
+nav{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+nav button{font:800 15px Nunito,system-ui,sans-serif;background:var(--btn);color:var(--on);border:0;border-radius:12px;padding:12px 16px;cursor:pointer}
+.l{position:relative}
+.l:last-child::after{content:"";position:absolute;left:9px;bottom:6px;width:6px;height:6px;border-radius:50%;background:#fffa;animation:bulle 2s ease-in infinite}
+@keyframes bulle{to{transform:translateY(-26px);opacity:0}}
+.l.new{animation:verse .35s ease-out}
+@keyframes verse{from{transform:translateY(-60px) scaleX(.4);opacity:0}}
+.t.ok{box-shadow:0 0 18px 4px #ffd43b}
+.conf{position:fixed;top:-12px;width:9px;height:14px;pointer-events:none;animation:chute 2s ease-in forwards}
+@keyframes chute{to{transform:translateY(105vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){.l,.l::after{animation:none!important}.conf{display:none}}
+.t.cible{outline:3px dashed #e8890c;outline-offset:5px}
+#menu{position:fixed;inset:0;z-index:5;background:var(--bg);overflow:auto;padding:calc(48px + env(safe-area-inset-top,0px)) 20px 24px}
+[hidden]{display:none!important}
+#menu section{display:flex;flex-direction:column;gap:12px;max-width:320px;margin:auto}
+nav button:disabled{opacity:.4}
+:root{--ink:#2a1650;--glass:#6a4c9c;--btn:#4b2a86;--on:#fff;--a:#cdb4ff;--b:#ffd6e8;--c:#bfe9ff;--etoile:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#f3ecff;--glass:#b9a4e8;--btn:#ffd166;--on:#2a1650;--a:#140b33;--b:#3b1d6e;--c:#0f3a5c;--etoile:#ffe9a8}}
+:root[data-theme="dark"]{--ink:#f3ecff;--glass:#b9a4e8;--btn:#ffd166;--on:#2a1650;--a:#140b33;--b:#3b1d6e;--c:#0f3a5c;--etoile:#ffe9a8}
+body,#menu{min-height:100vh;background:radial-gradient(circle,var(--etoile) 1.5px,transparent 2.5px) 0 0/73px 91px,radial-gradient(circle,var(--etoile) 1px,transparent 2px) 31px 47px/57px 67px,radial-gradient(ellipse at 50% 110%,var(--c),transparent 60%),linear-gradient(170deg,var(--a),var(--b))}
+.t{background:linear-gradient(90deg,#fff5,#fff1 40%,#fff3)}
+</style>
+</head>
+<body>
+<h1>Tri de potions</h1>
+<p class="solde"></p>
+<p id="lvl"></p>
+<nav><button id="chrono">Défi chrono</button></nav>
+<p id="temps"></p>
+<div id="board"></div>
+<p id="msg" aria-live="polite"></p>
+<nav><button id="home">Menu</button><button id="undo">↩️ 10 💎</button><button id="hint">Indice</button><button id="plus">Fiole en plus</button><button id="bonus">⏱️</button><button id="reset">Recommencer</button><button id="next" hidden>Niveau suivant</button></nav>
+<div id="menu">
+<h1>Tri de potions</h1>
+<p class="solde"></p>
+<section id="accueil"><nav><button id="jouer">Jouer</button><button id="defi">Défi chrono</button><button id="shop">Magasin</button></nav></section>
+<section id="boutique" hidden><nav>
+<button id="agemmes">5 💎 pour 100 🪙</button>
+<button id="aindice">1 💡 indice pour 5 💎</button>
+<button id="afiole">1 🧪 fiole en plus pour 5 💎</button>
+<button id="atemps">1 ⏱️ +30 s pour 100 🪙</button>
+<button id="apack" hidden>8 💡 pour 5 € (test)</button>
+<button id="retour">Menu</button><button id="reprendre">Retour au jeu</button></nav>
+<p id="note" aria-live="polite"></p></section>
+</div>
+<script>
+const COL=['#d6336c','#1c7ed6','#2b8a3e','#e8890c','#7048e8','#0c8599','#8d5524','#495057'],SYM='★●▲◆♥✚☾■';
+const $=id=>document.getElementById(id);
+let level=1,tubes,start,hist,sel,fx=null,ac,coup,cible=null,cov,nb,timer=null,score=0,temps=0,fini=false,suite,avant,lim,reste,perdu=false;
+function minuteur(){
+  clearInterval(lim);perdu=false;
+  if(timer)return;
+  if(level<5){$('temps').textContent='';return}
+  reste=Math.max(nb*8,nb*16-(level-5)*3);
+  const voir=()=>$('temps').textContent='Temps restant : '+reste+' s';
+  voir();
+  lim=setInterval(()=>{
+    if(tubes.every(done)){clearInterval(lim);return}
+    if(!$('menu').hidden)return;
+    reste--;voir();
+    if(reste>0)return;
+    clearInterval(lim);perdu=true;sel=null;draw();
+    $('temps').textContent='Temps écoulé !';$('msg').textContent='Touche Recommencer pour retenter le niveau.';
+  },1000);
+}
+const mystere=()=>level%3==0;
+function son(f,d=0){try{ac=ac||new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+d;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.6,t+.12);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.2)}catch(e){}}
+function fete(){[523,659,784,1046].forEach((f,i)=>son(f,i*.12));for(let i=0;i<60;i++){const c=document.createElement('i');c.className='conf';c.style.cssText=`left:${Math.random()*100}%;background:${COL[i%8]};animation-delay:${Math.random()*.5}s`;document.body.append(c);setTimeout(()=>c.remove(),2800)}}
+try{level=+localStorage.getItem('niveau')||1}catch(e){}
+const top_=t=>t[t.length-1];
+const done=t=>!t.length||(t.length==4&&t.every(c=>c==t[0]));
+const can=(a,b)=>a!==b&&a.length&&b.length<4&&(!b.length||top_(a)==top_(b));
+function pour(a,b){const c=top_(a);while(a.length&&top_(a)==c&&b.length<4)b.push(a.pop())}
+function solvable(s){
+  const seen=new Set();let n=0;
+  return (function dfs(s){
+    if(s.every(done))return true;
+    const k=s.map(t=>t.join('')).sort().join('|');
+    if(seen.has(k)||++n>20000)return false;
+    seen.add(k);
+    for(let i=0;i<s.length;i++)for(let j=0;j<s.length;j++){
+      if(!can(s[i],s[j])||done(s[i]))continue;
+      const c=s.map(t=>t.slice());pour(c[i],c[j]);
+      if(dfs(c)){coup=[i,j];return true}
+    }
+    return false;
+  })(s);
+}
+function load(){
+  const n=Math.min(3+Math.floor((level-1)/2),8);
+  do{
+    const a=[];for(let c=0;c<n;c++)a.push(c,c,c,c);
+    for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}
+    tubes=[];for(let i=0;i<n;i++)tubes.push(a.slice(i*4,i*4+4));
+    tubes.push([],[]);
+  }while(tubes.slice(0,n).some(done)||!solvable(tubes));
+  start=JSON.stringify(tubes);nb=n;cov=tubes.map(t=>mystere()&&t.length?3:0);$('plus').disabled=false;hist=[];sel=null;draw();minuteur();
+}
+function draw(){
+  cov=cov.map((c,i)=>done(tubes[i])?0:Math.min(c,Math.max(tubes[i].length-1,0)));
+  $('lvl').textContent='Niveau '+level+(mystere()?' (mystère)':'')+', coups : '+hist.length;
+  $('board').replaceChildren(...tubes.map((t,i)=>{
+    const b=document.createElement('button');
+    b.className='t'+(sel===i?' sel':'')+(t.length&&done(t)?' ok':'');
+    if(cible===i)b.classList.add('cible');
+    b.setAttribute('aria-label','Fiole '+(i+1)+' : '+(t.map((c,k)=>k<cov[i]?'?':SYM[c]).join(' ')||'vide'));
+    b.innerHTML=t.map((c,k)=>`<span class="l" style="background:${k<cov[i]?'#667':COL[c]}">${k<cov[i]?'?':SYM[c]}</span>`).join('');
+    if(fx&&fx.i===i)[...b.children].slice(-fx.n).forEach(e=>e.classList.add('new'));
+    b.onclick=()=>tap(i);return b;
+  }));
+  const win=tubes.every(done);
+  $('next').hidden=!win||!!timer||fini;
+  $('hint').hidden=!!timer||fini;
+  $('msg').textContent=win?'Bravo, +30 🪙 ! '+(hist.length<=nb*3+1?'★★★':hist.length<=nb*4+2?'★★☆':'★☆☆'):'';
+  if(win)$('plus').disabled=true;
+}
+function tap(i){
+  if(fini||perdu||tubes.every(done))return;
+  if(sel===null){if(tubes[i].length)sel=i}
+  else if(can(tubes[sel],tubes[i])){hist.push(JSON.stringify(tubes));const av=tubes[i].length;pour(tubes[sel],tubes[i]);fx={i,n:tubes[i].length-av};sel=null;son(330);try{navigator.vibrate?.(20)}catch(e){}if(done(tubes[i]))son(880,.15);if(tubes.every(done)){fete();bourse.pieces+=30;maj();if(timer){score++;temps+=20;chronoTexte();suite=setTimeout(()=>{level++;load()},1200)}}}
+  else sel=sel!==i&&tubes[i].length?i:null;
+  draw();fx=null;
+}
+$('hint').onclick=()=>{
+  if(perdu||tubes.every(done))return;
+  if(!bourse.indices){ouvrir('boutique');return}
+  if(solvable(tubes)){bourse.indices--;maj();sel=coup[0];cible=coup[1];draw();cible=null;$('msg').textContent='Verse la fiole soulevée dans la fiole entourée.'}
+  else $('msg').textContent='Pas d’indice ici : annule un ou plusieurs coups.';
+};
+$('plus').onclick=()=>{if(fini||perdu||tubes.every(done))return;
+  if(!bourse.fioles){ouvrir('boutique');return}
+  bourse.fioles--;maj();
+  tubes.push([]);cov.push(0);hist=hist.map(h=>JSON.stringify([...JSON.parse(h),[]]));$('plus').disabled=true;draw();
+};
+function chronoTexte(){$('temps').textContent=temps+' s, potions réussies : '+score}
+function arret(){clearInterval(timer);clearTimeout(suite);timer=null}
+$('chrono').onclick=()=>{
+  if(timer||fini){arret();fini=false;level=avant;$('temps').textContent='';$('chrono').textContent='Défi chrono';load();return}
+  avant=level;level=1;score=0;temps=60;$('chrono').textContent='Quitter le défi';
+  timer=setInterval(()=>{
+    if(tubes.every(done)||!$('menu').hidden)return;
+    temps--;chronoTexte();
+    if(temps>0)return;
+    arret();fini=true;
+    let rec=0;try{rec=+localStorage.getItem('record')||0;localStorage.setItem('record',Math.max(rec,score))}catch(e){}
+    sel=null;draw();$('temps').textContent='Temps écoulé ! Score : '+score+', record : '+Math.max(rec,score);
+  },1000);
+  chronoTexte();load();
+};
+$('undo').onclick=()=>{if(!fini&&!perdu&&!tubes.every(done)&&hist.length){
+  if(bourse.gemmes<10){ouvrir('boutique');return}
+  bourse.gemmes-=10;maj();tubes=JSON.parse(hist.pop());sel=null;draw()}};
+$('reset').onclick=()=>{if(fini||timer&&tubes.every(done))return;tubes=JSON.parse(start);cov=tubes.map(t=>mystere()&&t.length?3:0);$('plus').disabled=false;hist=[];sel=null;draw();if(perdu)minuteur()};
+$('next').onclick=()=>{level++;try{localStorage.setItem('niveau',level)}catch(e){}load()};
+let bourse={pieces:0,gemmes:0,indices:0,fioles:0,temps:0};
+try{Object.assign(bourse,JSON.parse(localStorage.getItem('bourse')))}catch(e){}
+function maj(){
+  document.querySelectorAll('.solde').forEach(e=>e.textContent=bourse.pieces+' 🪙   '+bourse.gemmes+' 💎');
+  $('plus').textContent='🧪 '+bourse.fioles;$('bonus').textContent='⏱️ '+bourse.temps;
+  $('afiole').disabled=bourse.gemmes<5;$('atemps').disabled=bourse.pieces<100;
+  $('hint').textContent='💡 '+bourse.indices;
+  $('agemmes').disabled=bourse.pieces<100;$('aindice').disabled=bourse.gemmes<5;
+  try{localStorage.setItem('bourse',JSON.stringify(bourse))}catch(e){}
+}
+function ouvrir(v){$('menu').hidden=false;$('accueil').hidden=v!=='accueil';$('boutique').hidden=v!=='boutique';$('note').textContent='';maj()}
+const fermer=()=>$('menu').hidden=true;
+$('home').onclick=$('retour').onclick=()=>ouvrir('accueil');
+$('shop').onclick=()=>ouvrir('boutique');
+$('jouer').onclick=$('reprendre').onclick=fermer;
+$('defi').onclick=()=>{if(!timer&&!fini)$('chrono').click();fermer()};
+$('agemmes').onclick=()=>{if(bourse.pieces>=100){bourse.pieces-=100;bourse.gemmes+=5;maj()}};
+$('aindice').onclick=()=>{if(bourse.gemmes>=5){bourse.gemmes-=5;bourse.indices++;maj()}};
+$('apack').onclick=()=>{bourse.indices+=8;maj();$('note').textContent='Achat simulé : rien n’est débité.'};
+$('afiole').onclick=()=>{if(bourse.gemmes>=5){bourse.gemmes-=5;bourse.fioles++;maj()}};
+$('atemps').onclick=()=>{if(bourse.pieces>=100){bourse.pieces-=100;bourse.temps++;maj()}};
+$('bonus').onclick=()=>{
+  if(perdu||fini||tubes.every(done)||(!timer&&level<5))return;
+  if(!bourse.temps){ouvrir('boutique');return}
+  bourse.temps--;maj();
+  if(timer){temps+=30;chronoTexte()}else{reste+=30;$('temps').textContent='Temps restant : '+reste+' s'}
+};
+load();maj();
+</script>
+</body>
+</html>
